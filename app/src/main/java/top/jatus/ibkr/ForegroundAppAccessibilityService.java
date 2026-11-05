@@ -2,6 +2,7 @@ package top.jatus.ibkr;
 
 import android.accessibilityservice.AccessibilityService;
 import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Color;
@@ -15,8 +16,9 @@ import android.widget.TextView;
 
 public class ForegroundAppAccessibilityService extends AccessibilityService {
 
-    private static final String AUTOMATION_PREFERENCES = "clash_automation";
-    private static final String AUTOMATION_ENABLED_KEY = "enabled";
+    private static final String MONITOR_PREFERENCES = "foreground_app_monitor";
+    private static final String AUTOMATION_ENABLED_KEY = "automation_enabled";
+    private static final String PACKAGE_OVERLAY_ENABLED_KEY = "package_overlay_enabled";
     private static final long DUPLICATE_EVENT_WINDOW_MILLIS = 300L;
     private static final long LAUNCHER_STOP_DELAY_MILLIS = 2_000L;
     private static final String CLASH_PACKAGE = "com.github.metacubex.clash.meta";
@@ -40,24 +42,39 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
     private ClashAppListStore appListStore;
     private WindowManager windowManager;
     private TextView packageNameView;
-    private SharedPreferences automationPreferences;
-    private final SharedPreferences.OnSharedPreferenceChangeListener automationPreferenceListener =
+    private SharedPreferences monitorPreferences;
+    private final SharedPreferences.OnSharedPreferenceChangeListener monitorPreferenceListener =
             (preferences, key) -> {
                 if (AUTOMATION_ENABLED_KEY.equals(key) && !isAutomationEnabled(this)) {
                     mainHandler.removeCallbacks(stopClashWhenStillOnLauncher);
+                    clashRequestedRunning = false;
+                }
+                if (PACKAGE_OVERLAY_ENABLED_KEY.equals(key) && !isPackageOverlayEnabled(this)) {
                     removePackageNameOverlay();
                 }
             };
 
-    public static boolean isAutomationEnabled(android.content.Context context) {
-        return context.getSharedPreferences(AUTOMATION_PREFERENCES, MODE_PRIVATE)
+    public static boolean isAutomationEnabled(Context context) {
+        return context.getSharedPreferences(MONITOR_PREFERENCES, MODE_PRIVATE)
                 .getBoolean(AUTOMATION_ENABLED_KEY, true);
     }
 
-    public static void setAutomationEnabled(android.content.Context context, boolean enabled) {
-        context.getSharedPreferences(AUTOMATION_PREFERENCES, MODE_PRIVATE)
+    public static void setAutomationEnabled(Context context, boolean enabled) {
+        context.getSharedPreferences(MONITOR_PREFERENCES, MODE_PRIVATE)
                 .edit()
                 .putBoolean(AUTOMATION_ENABLED_KEY, enabled)
+                .apply();
+    }
+
+    public static boolean isPackageOverlayEnabled(Context context) {
+        return context.getSharedPreferences(MONITOR_PREFERENCES, MODE_PRIVATE)
+                .getBoolean(PACKAGE_OVERLAY_ENABLED_KEY, true);
+    }
+
+    public static void setPackageOverlayEnabled(Context context, boolean enabled) {
+        context.getSharedPreferences(MONITOR_PREFERENCES, MODE_PRIVATE)
+                .edit()
+                .putBoolean(PACKAGE_OVERLAY_ENABLED_KEY, enabled)
                 .apply();
     }
 
@@ -65,16 +82,12 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
     protected void onServiceConnected() {
         super.onServiceConnected();
         appListStore = new ClashAppListStore(this);
-        automationPreferences = getSharedPreferences(AUTOMATION_PREFERENCES, MODE_PRIVATE);
-        automationPreferences.registerOnSharedPreferenceChangeListener(automationPreferenceListener);
+        monitorPreferences = getSharedPreferences(MONITOR_PREFERENCES, MODE_PRIVATE);
+        monitorPreferences.registerOnSharedPreferenceChangeListener(monitorPreferenceListener);
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
-        if (!isAutomationEnabled(this)) {
-            return;
-        }
-
         if (event.getEventType() != AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED
                 || event.getPackageName() == null) {
             return;
@@ -89,8 +102,18 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
 
         lastPackageName = packageName;
         lastEventTimeMillis = eventTimeMillis;
-        showPackageName(packageName);
-        updateClashState(packageName);
+
+        if (isPackageOverlayEnabled(this)) {
+            showPackageName(packageName);
+        } else {
+            removePackageNameOverlay();
+        }
+
+        if (isAutomationEnabled(this)) {
+            updateClashState(packageName);
+        } else {
+            mainHandler.removeCallbacks(stopClashWhenStillOnLauncher);
+        }
     }
 
     @Override
@@ -122,8 +145,8 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
     public void onDestroy() {
         mainHandler.removeCallbacks(stopClashWhenStillOnLauncher);
         removePackageNameOverlay();
-        if (automationPreferences != null) {
-            automationPreferences.unregisterOnSharedPreferenceChangeListener(automationPreferenceListener);
+        if (monitorPreferences != null) {
+            monitorPreferences.unregisterOnSharedPreferenceChangeListener(monitorPreferenceListener);
         }
         if (appListStore != null) {
             appListStore.close();

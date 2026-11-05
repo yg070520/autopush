@@ -18,6 +18,8 @@ public class KeepAliveForegroundService extends Service {
 
     private static final String CHANNEL_ID = "push_connection";
     private static final int NOTIFICATION_ID = 1001;
+    private static final String ACTION_TOGGLE_CLASH_AUTOMATION =
+            "top.jatus.ibkr.action.TOGGLE_CLASH_AUTOMATION";
 
     public static void start(Context context) {
         Intent intent = new Intent(context, KeepAliveForegroundService.class);
@@ -37,6 +39,11 @@ public class KeepAliveForegroundService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null && ACTION_TOGGLE_CLASH_AUTOMATION.equals(intent.getAction())) {
+            boolean enabled = ForegroundAppAccessibilityService.isAutomationEnabled(this);
+            ForegroundAppAccessibilityService.setAutomationEnabled(this, !enabled);
+            updateForegroundNotification();
+        }
         return START_STICKY;
     }
 
@@ -62,23 +69,7 @@ public class KeepAliveForegroundService extends Service {
     }
 
     private void startAsForeground() {
-        Intent openAppIntent = new Intent(this, MainActivity.class)
-                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent openAppPendingIntent = PendingIntent.getActivity(
-                this,
-                0,
-                openAppIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        Notification notification = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(R.mipmap.ic_launcher)
-                .setContentTitle(getString(R.string.push_service_notification_title))
-                .setContentIntent(openAppPendingIntent)
-                .setOngoing(true)
-                .setCategory(NotificationCompat.CATEGORY_SERVICE)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .build();
-
+        Notification notification = buildNotification();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
                     NOTIFICATION_ID,
@@ -87,5 +78,46 @@ public class KeepAliveForegroundService extends Service {
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
+    }
+
+    private void updateForegroundNotification() {
+        NotificationManager notificationManager = getSystemService(NotificationManager.class);
+        if (notificationManager != null) {
+            notificationManager.notify(NOTIFICATION_ID, buildNotification());
+        }
+    }
+
+    private Notification buildNotification() {
+        Intent openAppIntent = new Intent(this, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent openAppPendingIntent = PendingIntent.getActivity(
+                this,
+                0,
+                openAppIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            Intent toggleAutomationIntent = new Intent(this, KeepAliveForegroundService.class)
+                .setAction(ACTION_TOGGLE_CLASH_AUTOMATION);
+            PendingIntent toggleAutomationPendingIntent = PendingIntent.getService(
+                this,
+                1,
+                toggleAutomationIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+
+            boolean automationEnabled = ForegroundAppAccessibilityService.isAutomationEnabled(this);
+            int toggleLabelRes = automationEnabled
+                ? R.string.push_service_action_disable_clash_automation
+                : R.string.push_service_action_enable_clash_automation;
+
+            return new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle(getString(R.string.push_service_notification_title))
+                .setContentIntent(openAppPendingIntent)
+                .setOngoing(true)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setOnlyAlertOnce(true)
+                .addAction(0, getString(toggleLabelRes), toggleAutomationPendingIntent)
+                .build();
     }
 }

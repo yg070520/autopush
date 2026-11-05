@@ -2,13 +2,11 @@ package top.jatus.ibkr;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
-import android.accessibilityservice.AccessibilityServiceInfo;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.provider.Settings;
 import android.view.KeyEvent;
 import android.view.View;
 import android.webkit.WebChromeClient;
@@ -20,13 +18,10 @@ import android.widget.ProgressBar;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.app.ActivityCompat;
 import androidx.core.content.ContextCompat;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 import androidx.appcompat.widget.SwitchCompat;
-
-import android.view.accessibility.AccessibilityManager;
 
 import cn.jpush.android.api.JPushInterface;
 
@@ -38,7 +33,7 @@ public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private SwipeRefreshLayout swipeRefreshLayout;
     private ProgressBar progressBar;
-    private SwitchCompat clashAutomationSwitch;
+    private SwitchCompat packageOverlaySwitch;
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -49,7 +44,7 @@ public class MainActivity extends AppCompatActivity {
         webView = findViewById(R.id.webView);
         swipeRefreshLayout = findViewById(R.id.swipeRefreshLayout);
         progressBar = findViewById(R.id.progressBar);
-        clashAutomationSwitch = findViewById(R.id.clashAutomationSwitch);
+        packageOverlaySwitch = findViewById(R.id.packageOverlaySwitch);
 
         setupWebView();
         setupSwipeRefresh();
@@ -57,7 +52,6 @@ public class MainActivity extends AppCompatActivity {
         requestNotificationPermission();
         KeepAliveForegroundService.start(this);
         ClashAppListStore.refreshAsync(this);
-        promptToEnableForegroundAppMonitor();
 
         // 处理从推送点击跳转过来的 URL
         if (!handleNotificationIntent(getIntent()) && !handleAppLink(getIntent())) {
@@ -138,9 +132,10 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupClashAutomationSwitch() {
-        clashAutomationSwitch.setChecked(ForegroundAppAccessibilityService.isAutomationEnabled(this));
-        clashAutomationSwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
-                ForegroundAppAccessibilityService.setAutomationEnabled(this, isChecked));
+        packageOverlaySwitch.setChecked(
+                ForegroundAppAccessibilityService.isPackageOverlayEnabled(this));
+        packageOverlaySwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
+                ForegroundAppAccessibilityService.setPackageOverlayEnabled(this, isChecked));
     }
 
     /** 申请 Android 13+ 通知权限 */
@@ -153,34 +148,6 @@ public class MainActivity extends AppCompatActivity {
                         REQUEST_POST_NOTIFICATIONS);
             }
         }
-    }
-
-    private void promptToEnableForegroundAppMonitor() {
-        AccessibilityManager accessibilityManager =
-                (AccessibilityManager) getSystemService(ACCESSIBILITY_SERVICE);
-        if (accessibilityManager == null || isForegroundAppMonitorEnabled(accessibilityManager)) {
-            return;
-        }
-
-        new AlertDialog.Builder(this)
-                .setTitle(R.string.accessibility_service_label)
-                .setMessage(R.string.accessibility_service_enable_message)
-                .setNegativeButton(android.R.string.cancel, null)
-                .setPositiveButton(R.string.accessibility_service_enable_action, (dialog, which) ->
-                        startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)))
-                .show();
-    }
-
-    private boolean isForegroundAppMonitorEnabled(AccessibilityManager accessibilityManager) {
-        String serviceId = getPackageName() + "/"
-                + ForegroundAppAccessibilityService.class.getName();
-        for (AccessibilityServiceInfo serviceInfo : accessibilityManager
-                .getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)) {
-            if (serviceId.equals(serviceInfo.getId())) {
-                return true;
-            }
-        }
-        return false;
     }
 
     @Override

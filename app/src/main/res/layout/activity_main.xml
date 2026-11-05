@@ -25,7 +25,7 @@
             android:visibility="gone" />
 
         <androidx.appcompat.widget.SwitchCompat
-            android:id="@+id/clashAutomationSwitch"
+            android:id="@+id/packageOverlaySwitch"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:layout_gravity="bottom|end"
@@ -33,7 +33,7 @@
             android:background="#CCFFFFFF"
             android:paddingStart="12dp"
             android:paddingEnd="12dp"
-            android:text="@string/clash_automation_switch_label" />
+            android:text="@string/package_overlay_switch_label" />
 
     </FrameLayout>
 

@@ -3,9 +3,9 @@
     <string name="push_service_channel_name">推送连接</string>
     <string name="push_service_channel_description">保持推送消息连接</string>
     <string name="push_service_notification_title">Jatus IBKR 正在后台运行</string>
+    <string name="push_service_action_enable_clash_automation">开启 Clash 联动</string>
+    <string name="push_service_action_disable_clash_automation">关闭 Clash 联动</string>
     <string name="accessibility_service_label">前台应用提示</string>
     <string name="accessibility_service_description">在应用切换到前台时短暂显示应用名称</string>
-    <string name="accessibility_service_enable_message">请在系统无障碍设置中启用“前台应用提示”，以显示切换到前台的应用名称。</string>
-    <string name="accessibility_service_enable_action">前往设置</string>
-    <string name="clash_automation_switch_label">应用联动 Clash</string>
+    <string name="package_overlay_switch_label">显示包名悬浮框</string>
 </resources>
