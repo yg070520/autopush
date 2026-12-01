@@ -15,12 +15,16 @@ android {
     namespace 'top.jatus.ibkr'
     compileSdk 34
 
+    // 版本号跟随发布标签：CI 通过 -PAPP_VERSION_NAME / -PAPP_VERSION_CODE 传入
+    def appVersionName = (project.findProperty("APP_VERSION_NAME") ?: "1.1").toString()
+    def appVersionCode = (project.findProperty("APP_VERSION_CODE") ?: "2").toString().toInteger()
+
     defaultConfig {
         applicationId "top.jatus.ibkr"
         minSdk 21
         targetSdk 34
-        versionCode 2
-        versionName "1.1"
+        versionCode appVersionCode
+        versionName appVersionName
 
         // 构建时间，用于和 GitHub Release 的发布时间比较来判断是否有新版本
         buildConfigField "long", "BUILD_TIME", System.currentTimeMillis() + "L"

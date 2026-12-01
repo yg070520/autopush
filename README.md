@@ -1,5 +1,17 @@
 # Android APK 打包说明
 
+## 版本号与自动升级
+
+版本号由 CI 从 Git 标签生成，无需手动改 `build.gradle`：
+
+- 推送 `v26.12.1` 这样的标签 → `versionName=v26.12.1`，`versionCode=26120100`
+- 推送 `main` 分支 → `versionName=main-<sha>`，`versionCode` 用 UTC 时间戳，保证递增
+
+应用启动时会请求 `https://api.github.com/repos/yg070520/autopush/releases/latest`，
+若正式版标签比当前 `versionName` 大，就弹出升级提示；点「立即更新」在应用内下载
+并直接拉起系统安装器（首次需允许「安装未知应用」）。没有标签版本的旧包会退化为
+按发布时间与构建时间比较。
+
 ## 目录结构
 
 ```

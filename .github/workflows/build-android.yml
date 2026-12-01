@@ -36,16 +36,34 @@ jobs:
         run: |
           echo "${{ secrets.KEYSTORE_BASE64 }}" | base64 --decode > app/release.jks
 
-      # 5. 构建签名 Release APK
+      # 5. 版本号跟随标签（tag 构建用标签，分支构建用时间戳，保证 versionCode 递增）
+      - name: Resolve version
+        id: version
+        run: |
+          REF_NAME="${{ github.ref_name }}"
+          if [[ "$REF_NAME" == v* ]]; then
+            NAME="$REF_NAME"
+            CODE=$(echo "$NAME" | sed -E 's/^v//' | awk -F. '{printf "%d%02d%02d%02d", $1, $2, $3, $4}')
+          else
+            NAME="main-${GITHUB_SHA:0:7}"
+            CODE=$(date -u +%y%m%d%H%M)
+          fi
+          echo "name=$NAME" >> "$GITHUB_OUTPUT"
+          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          echo "version: $NAME ($CODE)"
+
+      # 6. 构建签名 Release APK
       - name: Build Release APK
         run: |
           gradle assembleRelease \
+            -PAPP_VERSION_NAME="${{ steps.version.outputs.name }}" \
+            -PAPP_VERSION_CODE="${{ steps.version.outputs.code }}" \
             -PSTORE_FILE=release.jks \
             -PSTORE_PASSWORD="${{ secrets.STORE_PASSWORD }}" \
             -PKEY_ALIAS="${{ secrets.KEY_ALIAS }}" \
             -PKEY_PASSWORD="${{ secrets.KEY_PASSWORD }}"
 
-      # 6. 重命名 APK（含 commit sha）
+      # 7. 重命名 APK（含 commit sha）
       - name: Rename APK
         run: |
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
@@ -53,7 +71,7 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk \
              dist/jatus-ibkr-${SHORT_SHA}.apk
 
-      # 7. 上传 APK 为 Artifact（Actions 页面可直接下载）
+      # 8. 上传 APK 为 Artifact（Actions 页面可直接下载）
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
@@ -61,7 +79,7 @@ jobs:
           path: dist/*.apk
           retention-days: 30
 
-      # 8. 始终发布 GitHub Release（main 分支覆盖 latest，Tag 发布正式版）
+      # 9. 始终发布 GitHub Release（main 分支覆盖 latest，Tag 发布正式版）
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:

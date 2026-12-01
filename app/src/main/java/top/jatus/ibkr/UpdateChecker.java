@@ -32,9 +32,9 @@ import java.util.TimeZone;
 /**
  * Checks GitHub releases for a newer build and installs it from inside the app.
  *
- * <p>The APK version name of this project does not follow the release tags, so the
- * comparison is done against the build timestamp baked in by Gradle: a release is
- * considered newer when it was published well after this build was produced.</p>
+ * <p>CI bakes the release tag into {@code versionName}, so a release is newer when its
+ * tag is numerically greater. Builds without a tag version (local builds, or APKs from
+ * before this scheme) fall back to comparing the publish time with {@code BUILD_TIME}.</p>
  */
 public final class UpdateChecker {
     private static final String TAG = "UpdateChecker";
@@ -92,10 +92,20 @@ public final class UpdateChecker {
                         publishedMs = parseTime(release.optString("created_at", ""));
                     }
 
-                    Log.i(TAG, "Latest release " + tag + " published " + publishedMs
-                            + ", build " + BuildConfig.BUILD_TIME);
-                    if (publishedMs <= 0
-                            || publishedMs <= BuildConfig.BUILD_TIME + PUBLISH_TOLERANCE_MS) {
+                    String currentVersion = BuildConfig.VERSION_NAME;
+                    boolean newer;
+                    if (VersionUtils.isComparable(tag)
+                            && VersionUtils.isComparable(currentVersion)) {
+                        newer = VersionUtils.isNewer(tag, currentVersion);
+                        Log.i(TAG, "Release " + tag + " vs installed " + currentVersion
+                                + " -> newer=" + newer);
+                    } else {
+                        newer = publishedMs > 0
+                                && publishedMs > BuildConfig.BUILD_TIME + PUBLISH_TOLERANCE_MS;
+                        Log.i(TAG, "Release " + tag + " published " + publishedMs
+                                + ", build " + BuildConfig.BUILD_TIME + " -> newer=" + newer);
+                    }
+                    if (!newer) {
                         return;
                     }
 
