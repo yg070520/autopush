@@ -18,8 +18,8 @@ public class KeepAliveForegroundService extends Service {
 
     private static final String CHANNEL_ID = "push_connection";
     private static final int NOTIFICATION_ID = 1001;
-    private static final String ACTION_TOGGLE_CLASH_AUTOMATION =
-            "top.jatus.ibkr.action.TOGGLE_CLASH_AUTOMATION";
+    private static final String ACTION_TOGGLE_BETTBOX_AUTOMATION =
+            "top.jatus.ibkr.action.TOGGLE_BETTBOX_AUTOMATION";
 
     public static void start(Context context) {
         Intent intent = new Intent(context, KeepAliveForegroundService.class);
@@ -39,7 +39,7 @@ public class KeepAliveForegroundService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        if (intent != null && ACTION_TOGGLE_CLASH_AUTOMATION.equals(intent.getAction())) {
+        if (intent != null && ACTION_TOGGLE_BETTBOX_AUTOMATION.equals(intent.getAction())) {
             boolean enabled = ForegroundAppAccessibilityService.isAutomationEnabled(this);
             ForegroundAppAccessibilityService.setAutomationEnabled(this, !enabled);
             updateForegroundNotification();
@@ -97,7 +97,7 @@ public class KeepAliveForegroundService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             Intent toggleAutomationIntent = new Intent(this, KeepAliveForegroundService.class)
-                .setAction(ACTION_TOGGLE_CLASH_AUTOMATION);
+                .setAction(ACTION_TOGGLE_BETTBOX_AUTOMATION);
             PendingIntent toggleAutomationPendingIntent = PendingIntent.getService(
                 this,
                 1,
@@ -106,8 +106,8 @@ public class KeepAliveForegroundService extends Service {
 
             boolean automationEnabled = ForegroundAppAccessibilityService.isAutomationEnabled(this);
             int toggleLabelRes = automationEnabled
-                ? R.string.push_service_action_disable_clash_automation
-                : R.string.push_service_action_enable_clash_automation;
+                ? R.string.push_service_action_disable_bettbox_automation
+                : R.string.push_service_action_enable_bettbox_automation;
 
             return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(R.mipmap.ic_launcher)

@@ -20,34 +20,34 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
     private static final String AUTOMATION_ENABLED_KEY = "automation_enabled";
     private static final String PACKAGE_OVERLAY_ENABLED_KEY = "package_overlay_enabled";
     private static final long DUPLICATE_EVENT_WINDOW_MILLIS = 300L;
-    private static final long LAUNCHER_STOP_DELAY_MILLIS = 2_000L;
-    private static final String CLASH_PACKAGE = "com.github.metacubex.clash.meta";
-    private static final String CLASH_CONTROL_ACTIVITY =
-        "com.github.kr328.clash.ExternalControlActivity";
-    private static final String CLASH_ACTION_START =
-        "com.github.metacubex.clash.meta.action.START_CLASH";
-    private static final String CLASH_ACTION_STOP =
-        "com.github.metacubex.clash.meta.action.STOP_CLASH";
+    private static final long LAUNCHER_STOP_DELAY_MILLIS = 10_000L;
+    private static final String BETTBOX_PACKAGE = "com.appshub.bettbox";
+    private static final String BETTBOX_CONTROL_ACTIVITY =
+        "com.appshub.bettbox.TempActivity";
+    private static final String BETTBOX_ACTION_START =
+        "com.appshub.bettbox.action.START";
+    private static final String BETTBOX_ACTION_STOP =
+        "com.appshub.bettbox.action.STOP";
 
     private String lastPackageName;
     private long lastEventTimeMillis;
-    private boolean clashRequestedRunning;
+    private boolean bettboxRequestedRunning;
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
-    private final Runnable stopClashWhenStillOnLauncher = () -> {
-        if (clashRequestedRunning && isLauncherPackage(lastPackageName)) {
-            controlClash(CLASH_ACTION_STOP);
-            clashRequestedRunning = false;
+    private final Runnable stopBettboxWhenStillOnLauncher = () -> {
+        if (bettboxRequestedRunning && isLauncherPackage(lastPackageName)) {
+            controlBettbox(BETTBOX_ACTION_STOP);
+            bettboxRequestedRunning = false;
         }
     };
-    private ClashAppListStore appListStore;
+    private AppListStore appListStore;
     private WindowManager windowManager;
     private TextView packageNameView;
     private SharedPreferences monitorPreferences;
     private final SharedPreferences.OnSharedPreferenceChangeListener monitorPreferenceListener =
             (preferences, key) -> {
                 if (AUTOMATION_ENABLED_KEY.equals(key) && !isAutomationEnabled(this)) {
-                    mainHandler.removeCallbacks(stopClashWhenStillOnLauncher);
-                    clashRequestedRunning = false;
+                    mainHandler.removeCallbacks(stopBettboxWhenStillOnLauncher);
+                    bettboxRequestedRunning = false;
                 }
                 if (PACKAGE_OVERLAY_ENABLED_KEY.equals(key) && !isPackageOverlayEnabled(this)) {
                     removePackageNameOverlay();
@@ -81,7 +81,7 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
     @Override
     protected void onServiceConnected() {
         super.onServiceConnected();
-        appListStore = new ClashAppListStore(this);
+        appListStore = new AppListStore(this);
         monitorPreferences = getSharedPreferences(MONITOR_PREFERENCES, MODE_PRIVATE);
         monitorPreferences.registerOnSharedPreferenceChangeListener(monitorPreferenceListener);
     }
@@ -110,15 +110,15 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
         }
 
         if (isAutomationEnabled(this)) {
-            updateClashState(packageName);
+            updateBettboxState(packageName);
         } else {
-            mainHandler.removeCallbacks(stopClashWhenStillOnLauncher);
+            mainHandler.removeCallbacks(stopBettboxWhenStillOnLauncher);
         }
     }
 
     @Override
     public void onInterrupt() {
-        mainHandler.removeCallbacks(stopClashWhenStillOnLauncher);
+        mainHandler.removeCallbacks(stopBettboxWhenStillOnLauncher);
         removePackageNameOverlay();
     }
 
@@ -143,7 +143,7 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
 
     @Override
     public void onDestroy() {
-        mainHandler.removeCallbacks(stopClashWhenStillOnLauncher);
+        mainHandler.removeCallbacks(stopBettboxWhenStillOnLauncher);
         removePackageNameOverlay();
         if (monitorPreferences != null) {
             monitorPreferences.unregisterOnSharedPreferenceChangeListener(monitorPreferenceListener);
@@ -177,26 +177,26 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
         windowManager = null;
     }
 
-    private void updateClashState(String packageName) {
-        if (isClashApp(packageName) && !clashRequestedRunning) {
-            mainHandler.removeCallbacks(stopClashWhenStillOnLauncher);
-            controlClash(CLASH_ACTION_START);
-            clashRequestedRunning = true;
+    private void updateBettboxState(String packageName) {
+        if (isControlledApp(packageName) && !bettboxRequestedRunning) {
+            mainHandler.removeCallbacks(stopBettboxWhenStillOnLauncher);
+            controlBettbox(BETTBOX_ACTION_START);
+            bettboxRequestedRunning = true;
             return;
         }
 
         if (!isLauncherPackage(packageName)) {
-            mainHandler.removeCallbacks(stopClashWhenStillOnLauncher);
+            mainHandler.removeCallbacks(stopBettboxWhenStillOnLauncher);
             return;
         }
 
-        if (clashRequestedRunning) {
-            mainHandler.removeCallbacks(stopClashWhenStillOnLauncher);
-            mainHandler.postDelayed(stopClashWhenStillOnLauncher, LAUNCHER_STOP_DELAY_MILLIS);
+        if (bettboxRequestedRunning) {
+            mainHandler.removeCallbacks(stopBettboxWhenStillOnLauncher);
+            mainHandler.postDelayed(stopBettboxWhenStillOnLauncher, LAUNCHER_STOP_DELAY_MILLIS);
         }
     }
 
-    private boolean isClashApp(String packageName) {
+    private boolean isControlledApp(String packageName) {
         return appListStore != null && appListStore.contains(packageName);
     }
 
@@ -207,14 +207,14 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
         return getPackageManager().resolveActivity(homeIntent, 0) != null;
     }
 
-    private void controlClash(String action) {
+    private void controlBettbox(String action) {
         Intent intent = new Intent(action);
-        intent.setComponent(new ComponentName(CLASH_PACKAGE, CLASH_CONTROL_ACTIVITY));
+        intent.setComponent(new ComponentName(BETTBOX_PACKAGE, BETTBOX_CONTROL_ACTIVITY));
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         try {
             startActivity(intent);
         } catch (RuntimeException ignored) {
-            // Clash Meta may not be installed or may reject the external control intent.
+            // Bettbox may not be installed or may reject the external control intent.
         }
     }
 

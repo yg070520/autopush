@@ -18,9 +18,9 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.regex.Pattern;
 
-public final class ClashAppListStore extends SQLiteOpenHelper {
+public final class AppListStore extends SQLiteOpenHelper {
 
-    private static final String DATABASE_NAME = "clash_app_list.db";
+    private static final String DATABASE_NAME = "controlled_app_list.db";
     private static final int DATABASE_VERSION = 1;
     private static final String TABLE_PACKAGES = "packages";
     private static final String COLUMN_PACKAGE_NAME = "package_name";
@@ -31,13 +31,13 @@ public final class ClashAppListStore extends SQLiteOpenHelper {
             Pattern.compile("[A-Za-z][A-Za-z0-9_]*(?:\\.[A-Za-z][A-Za-z0-9_]*)+");
     private static final ExecutorService DOWNLOAD_EXECUTOR = Executors.newSingleThreadExecutor();
 
-    public ClashAppListStore(Context context) {
+    public AppListStore(Context context) {
         super(context.getApplicationContext(), DATABASE_NAME, null, DATABASE_VERSION);
     }
 
     public static void refreshAsync(Context context) {
         Context applicationContext = context.getApplicationContext();
-        DOWNLOAD_EXECUTOR.execute(() -> new ClashAppListStore(applicationContext).refresh());
+        DOWNLOAD_EXECUTOR.execute(() -> new AppListStore(applicationContext).refresh());
     }
 
     @Override

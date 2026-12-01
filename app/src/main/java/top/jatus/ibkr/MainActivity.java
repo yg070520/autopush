@@ -48,10 +48,10 @@ public class MainActivity extends AppCompatActivity {
 
         setupWebView();
         setupSwipeRefresh();
-        setupClashAutomationSwitch();
+        setupPackageOverlaySwitch();
         requestNotificationPermission();
         KeepAliveForegroundService.start(this);
-        ClashAppListStore.refreshAsync(this);
+        AppListStore.refreshAsync(this);
 
         // 处理从推送点击跳转过来的 URL
         if (!handleNotificationIntent(getIntent()) && !handleAppLink(getIntent())) {
@@ -131,7 +131,7 @@ public class MainActivity extends AppCompatActivity {
                 webView.canScrollVertically(-1));
     }
 
-    private void setupClashAutomationSwitch() {
+    private void setupPackageOverlaySwitch() {
         packageOverlaySwitch.setChecked(
                 ForegroundAppAccessibilityService.isPackageOverlayEnabled(this));
         packageOverlaySwitch.setOnCheckedChangeListener((buttonView, isChecked) ->
