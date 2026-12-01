@@ -40,7 +40,7 @@ public final class UpdateChecker {
     private static final String TAG = "UpdateChecker";
     private static final String LATEST_RELEASE_URL =
             "https://api.github.com/repos/yg070520/autopush/releases/latest";
-    private static final long PUBLISH_TOLERANCE_MS = 60L * 60L * 1000L;
+    private static final long PUBLISH_TOLERANCE_MS = 15L * 60L * 1000L;
     private static volatile boolean sChecked = false;
     private static File sPendingApk;
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
