@@ -52,6 +52,7 @@ public class MainActivity extends AppCompatActivity {
         requestNotificationPermission();
         KeepAliveForegroundService.start(this);
         AppListStore.refreshAsync(this);
+        UpdateChecker.check(this);
 
         // 处理从推送点击跳转过来的 URL
         if (!handleNotificationIntent(getIntent()) && !handleAppLink(getIntent())) {
@@ -228,6 +229,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         JPushInterface.onResume(this);
         webView.onResume();
+        UpdateChecker.onResume(this);
     }
 
     @Override
