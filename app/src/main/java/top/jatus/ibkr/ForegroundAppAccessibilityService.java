@@ -210,7 +210,10 @@ public class ForegroundAppAccessibilityService extends AccessibilityService {
     private void controlBettbox(String action) {
         Intent intent = new Intent(action);
         intent.setComponent(new ComponentName(BETTBOX_PACKAGE, BETTBOX_CONTROL_ACTIVITY));
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        intent.addFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK
+                        | Intent.FLAG_ACTIVITY_CLEAR_TASK
+                        | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         try {
             startActivity(intent);
         } catch (RuntimeException ignored) {
