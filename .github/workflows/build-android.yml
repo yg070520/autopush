@@ -46,7 +46,8 @@ jobs:
             CODE=$(echo "$NAME" | sed -E 's/^v//' | awk -F. '{printf "%d%02d%02d%02d", $1, $2, $3, $4}')
           else
             NAME="main-${GITHUB_SHA:0:7}"
-            CODE=$(date -u +%y%m%d%H%M)
+            # 8 位，和标签版本同一量级，避免超出 Android versionCode 的 int 上限
+            CODE="$(date -u +%y%m%d)00"
           fi
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
           echo "code=$CODE" >> "$GITHUB_OUTPUT"
